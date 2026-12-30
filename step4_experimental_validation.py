@@ -52,16 +52,24 @@ from core_models import (
 
 # Clean journal-ready typography
 plt.rcParams.update({
-    "font.family": "DejaVu Sans",
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
+    "font.weight": "bold",
     "font.size": 10,
     "axes.titlesize": 11,
     "axes.titleweight": "bold",
     "axes.labelsize": 10.5,
+    "axes.labelweight": "bold",
     "legend.fontsize": 8.5,
     "xtick.labelsize": 9.5,
     "ytick.labelsize": 9.5,
     "axes.linewidth": 1.0,
-    "savefig.dpi": 300,
+    "lines.linewidth": 1.5,
+    "xtick.major.width": 1.0,
+    "ytick.major.width": 1.0,
+    "xtick.direction": "in",
+    "ytick.direction": "in",
+    "savefig.dpi": 600,
 })
 
 

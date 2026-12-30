@@ -36,6 +36,14 @@ os.makedirs(OUT_DIR, exist_ok=True)
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['axes.linewidth'] = 1.0
+plt.rcParams['lines.linewidth'] = 1.5
+plt.rcParams['axes.labelweight'] = 'bold'
+plt.rcParams['axes.titleweight'] = 'bold'
+plt.rcParams['font.weight'] = 'bold'
+plt.rcParams['xtick.major.width'] = 1.0
+plt.rcParams['ytick.major.width'] = 1.0
+plt.rcParams['xtick.direction'] = 'in'
+plt.rcParams['ytick.direction'] = 'in'
 
 wl, phs, D_raw, D_sg = load_uvvis_dataset(DATA_PATH, ph_min=3.0, ph_max=9.0)
 df_s1 = pd.read_csv(STEP1_CSV)

@@ -1,12 +1,12 @@
-"""
-step1_benchmark.py
-Runs the core 3-way benchmark on the 61 x 801 Fe3+-DA UV-Vis dataset (pH 3.0-9.0, 400-800 nm):
-  1. Unified SGF (spectrum-by-spectrum benchmark)
-  2. EFA-Initialized MCR-ALS (3-component & 4-component process modeling benchmark)
-  3. Clean End-to-End CINN-SQR v2 (full model)
-
-Exports all numerical tables (CSV/JSON) and publication-quality diagnostic plots.
-"""
+\
+\
+\
+\
+\
+\
+\
+\
+\
 
 import os
 import json
@@ -45,13 +45,11 @@ plt.rcParams['ytick.direction'] = 'in'
 wl, phs, D_raw, D_sg = load_uvvis_dataset(DATA_PATH, ph_min=3.0, ph_max=9.0)
 print(f"Loaded Fe-DA UV-Vis dataset: D shape = {D_sg.shape}, wl = {wl[0]}-{wl[-1]} nm, pH = {phs[0]}-{phs[-1]}")
 
-# 1. Unified SGF
 t0 = time.time()
 sgf = run_unified_sgf(wl, phs, D_sg)
 print(f"[SGF] ({time.time()-t0:.1f}s) R2 = {sgf['r2'].mean():.4f} +/- {sgf['r2'].std():.4f} (min={sgf['r2'].min():.4f}), "
       f"RMSE = {sgf['rmse'].mean():.4f} +/- {sgf['rmse'].std():.4f}")
 
-# 2. EFA-MCR-ALS (3-comp on offset-corrected spectra + 4-comp on raw smoothed spectra)
 t0 = time.time()
 offset = D_sg.min(axis=1, keepdims=True)
 D_bc = D_sg - offset
@@ -64,7 +62,6 @@ print(f"[MCR-ALS 4-comp] LOF = {mcr4['lof']:.3f}%, ExpVar = {mcr4['exp_var']:.3f
       f"peaks = {[round(p,1) for p in mcr4['peaks']]} nm | "
       f"R2 = {mcr4['r2'].mean():.4f} +/- {mcr4['r2'].std():.4f}, RMSE = {mcr4['rmse'].mean():.4f} +/- {mcr4['rmse'].std():.4f}")
 
-# 3. Clean End-to-End CINN-SQR v2 (Full)
 t0 = time.time()
 model_full, loss_bd = train_cinn_sqr(D_sg, phs, wl, config='full', prior_scale=1.0, seed=42, epochs=2600)
 cinn = predict_cinn_sqr(model_full, D_sg, phs, wl)
@@ -84,7 +81,6 @@ print(f"    Mono: pH0={boltz['mono']['pH0']:.4f}, dpH={boltz['mono']['dpH']:.4f}
 print(f"    Tris: pH0={boltz['tris']['pH0']:.4f}, dpH={boltz['tris']['dpH']:.4f}, R2={boltz['tris']['R2']:.4f}")
 print(f"    Bis peak at pH={boltz['bis_peak_pH']:.1f} (max={boltz['bis_max']:.4f})")
 
-# Compute Total Variation (smoothness metric of fraction profiles across pH)
 def total_variation(fracs):
     return float(np.sum(np.abs(np.diff(fracs, axis=0))))
 
@@ -93,7 +89,6 @@ tv_mcr = total_variation(mcr3['fracs'])
 tv_cinn = total_variation(cinn['fracs'])
 print(f"\n  Profile Total Variation (lower = smoother): SGF={tv_sgf:.3f}, MCR-ALS={tv_mcr:.3f}, CINN-SQR={tv_cinn:.3f}")
 
-# Save numerical tables
 pd.DataFrame({
     'pH': phs,
     'SGF_Mono': sgf['fracs'][:, 0], 'SGF_Bis': sgf['fracs'][:, 1], 'SGF_Tris': sgf['fracs'][:, 2],
@@ -127,14 +122,10 @@ summary = {
 with open(os.path.join(OUT_DIR, "step1_summary.json"), "w", encoding="utf-8") as f:
     json.dump(summary, f, indent=2)
 
-# ==========================================================
-# Plot 1: Main 3-Model Comparison + EFA + Component Spectra
-# ==========================================================
 fig, axes = plt.subplots(2, 3, figsize=(15.5, 9.2), dpi=200)
 colors = ['#35978F', '#3B78A8', '#7E5FA4']
 names = ['Mono (1:1)', 'Bis (1:2)', 'Tris (1:3)']
 
-# Top row: Speciation trajectories
 for ax, fracs, title in [
     (axes[0, 0], sgf['fracs'], f"(a) Unified SGF\nR²={sgf['r2'].mean():.4f}, RMSE={sgf['rmse'].mean():.4f}, TV={tv_sgf:.2f}"),
     (axes[0, 1], mcr3['fracs'], f"(b) EFA-MCR-ALS (3-comp, LOF={mcr3['lof']:.2f}%)\nR²={mcr3['r2'].mean():.4f}, RMSE={mcr3['rmse'].mean():.4f}, TV={tv_mcr:.2f}"),
@@ -152,7 +143,6 @@ for ax, fracs, title in [
     ax.grid(alpha=0.25)
     ax.legend(fontsize=7.5, loc='best')
 
-# Bottom-left: EFA singular value evolution (for R4!)
 ax = axes[1, 0]
 for k in range(4):
     ax.plot(phs, np.log10(mcr3['efa_fwd'][:, k] + 1e-6), '-', lw=1.5, label=f'Fwd SV{k+1}')
@@ -163,7 +153,6 @@ ax.set_ylabel('log10(Singular Value)')
 ax.grid(alpha=0.25)
 ax.legend(fontsize=8)
 
-# Bottom-mid: Pure component spectra (MCR-ALS vs CINN-SQR)
 ax = axes[1, 1]
 for k in range(3):
     g_c = cinn['unit_spectra'][k]
@@ -178,7 +167,6 @@ ax.set_ylabel('Normalized Intensity')
 ax.grid(alpha=0.25)
 ax.legend(fontsize=7.2, ncol=2)
 
-# Bottom-right: Representative CINN-SQR decompositions (pH 3.0, 4.5, 6.0, 7.5, 9.0)
 ax = axes[1, 2]
 for target_ph, col in [(3.0, '#35978F'), (4.5, '#76AEAA'), (6.0, '#3B78A8'), (7.5, '#7B7EB2'), (9.0, '#7E5FA4')]:
     idx = np.argmin(np.abs(phs - target_ph))
@@ -194,9 +182,6 @@ plt.tight_layout()
 plt.savefig(os.path.join(OUT_DIR, "step1_benchmark_comparison.png"), dpi=200)
 plt.close()
 
-# ==========================================================
-# Plot 2: Detailed 5-panel CINN-SQR spectral deconvolution (Baseline-Corrected from y=0, Fig. 4 style)
-# ==========================================================
 fig, axes = plt.subplots(1, 5, figsize=(18, 3.6), dpi=200)
 for ax, target_ph in zip(axes, [3.0, 4.5, 6.0, 7.5, 9.0]):
     idx = np.argmin(np.abs(phs - target_ph))

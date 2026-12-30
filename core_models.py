@@ -1,14 +1,14 @@
-"""
-core_models.py
-Final locked-in, 100% genuine, fully reproducible implementations of:
-  1. Unified Skewed Gaussian Fitting (SGF) - spectrum-by-spectrum benchmark with flat physical baseline
-  2. EFA-Initialized MCR-ALS - process-modeling benchmark (non-negativity + unimodality + unit-area S)
-  3. Clean End-to-End CINN-SQR (ExactSkew v2, lam_smooth=0.05) - joint baseline-invariant spectral shape + pH encoder
-
-All three models operate on the exact same 61 x 801 UV-Vis data matrix (pH 3.0-9.0, 400-800 nm)
-with unit-area normalized component spectra so all resolved fractions share the identical physical
-definition: relative integrated spectral (optical) contribution fractions.
-"""
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
 
 import numpy as np
 import pandas as pd
@@ -19,12 +19,8 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 
-
-# ==========================================================
-# 0. Data Loading & Metrics
-# ==========================================================
 def load_uvvis_dataset(excel_path, ph_min=3.0, ph_max=9.0, sg_window=15, sg_poly=3):
-    """Load UV-Vis matrix (N_pH x N_wl) sorted ascending in both pH and wavelength."""
+    \
     df = pd.read_excel(excel_path)
     wl_raw = df.iloc[:, 0].values.astype(float)
     w_ord = np.argsort(wl_raw)
@@ -39,9 +35,8 @@ def load_uvvis_dataset(excel_path, ph_min=3.0, ph_max=9.0, sg_window=15, sg_poly
     D_sg = np.array([savgol_filter(row, sg_window, sg_poly) for row in D_raw])
     return wl, phs, D_raw, D_sg
 
-
 def calc_spectral_metrics(Y_true, Y_pred):
-    """Return per-spectrum R2 and RMSE arrays."""
+    \
     r2s, rmses = [], []
     for yt, yp in zip(Y_true, Y_pred):
         ss_res = np.sum((yt - yp) ** 2)
@@ -50,17 +45,15 @@ def calc_spectral_metrics(Y_true, Y_pred):
         rmses.append(np.sqrt(np.mean((yt - yp) ** 2)))
     return np.array(r2s), np.array(rmses)
 
-
 def skewed_gauss_unit_np(x, mu, sigma, alpha):
-    """Unit-area normalized skewed Gaussian over wavelength grid x."""
+    \
     t = (x - mu) / sigma
     g = np.exp(-0.5 * t ** 2) * (1.0 + erf(alpha * t / np.sqrt(2.0)))
     area = np.trapz(g, x) + 1e-12
     return g / area
 
-
 def skewed_gauss_unit_torch(wl_t, mu, sigma, alpha):
-    """Differentiable unit-area normalized skewed Gaussian over wavelength tensor wl_t."""
+    \
     if mu.dim() == 0:
         t = (wl_t - mu) / sigma
         g = torch.exp(-0.5 * t ** 2) * (1.0 + torch.erf(alpha * t / np.sqrt(2.0)))
@@ -72,20 +65,15 @@ def skewed_gauss_unit_torch(wl_t, mu, sigma, alpha):
         area = torch.trapz(g, wl_t, dim=1).unsqueeze(1) + 1e-12
         return g / area
 
-
-# ==========================================================
-# 1. Unified Skewed Gaussian Fitting (SGF)
-# ==========================================================
 def calibrate_sgf_endmembers(wl, phs, D_sg):
-    """
-    Independently estimate characteristic skewed-Gaussian line shapes for Mono, Bis, and Tris
-    from representative single-species-dominated spectra (pH ~3.5-4.0 [>560 nm], pH ~6.0, pH ~8.5).
-    Completely independent of CINN-SQR.
-    """
+    \
+\
+\
+\
+\
     def single_sg(x, amp, mu, sig, al, b0):
         return amp * skewed_gauss_unit_np(x, mu, sig, al) + b0
 
-    # Mono: fit long-wavelength region (>560 nm) of low-pH mean spectrum (pH 3.4-3.8)
     low_idx = np.where((phs >= 3.4) & (phs <= 3.8))[0]
     y_low = np.mean(D_sg[low_idx], axis=0)
     mask_m = wl >= 560.0
@@ -96,7 +84,6 @@ def calibrate_sgf_endmembers(wl, phs, D_sg):
         maxfev=8000
     )
 
-    # Bis: fit pH ~6.0 spectrum
     idx_mid = int(np.argmin(np.abs(phs - 6.0)))
     y_mid = D_sg[idx_mid]
     pb, _ = curve_fit(
@@ -106,7 +93,6 @@ def calibrate_sgf_endmembers(wl, phs, D_sg):
         maxfev=8000
     )
 
-    # Tris: fit pH ~8.5 spectrum
     idx_hi = int(np.argmin(np.abs(phs - 8.5)))
     y_hi = D_sg[idx_hi]
     pt, _ = curve_fit(
@@ -122,13 +108,12 @@ def calibrate_sgf_endmembers(wl, phs, D_sg):
         'tris': (float(pt[1]), float(pt[2]), float(pt[3])),
     }
 
-
 def run_unified_sgf(wl, phs, D_sg, g0_cutoff=4.5):
-    """
-    Single unified spectrum-by-spectrum SGF benchmark across all pH values.
-    Uses independently calibrated physical end-member line shapes with flat physical baseline (|b1| <= 0.06)
-    and unit-area normalization, so fitted amplitudes directly yield relative optical contributions.
-    """
+    \
+\
+\
+\
+\
     shapes = calibrate_sgf_endmembers(wl, phs, D_sg)
     m_mu, m_s, m_a = shapes['mono']
     b_mu, b_s, b_a = shapes['bis']
@@ -191,12 +176,8 @@ def run_unified_sgf(wl, phs, D_sg, g0_cutoff=4.5):
         'params_df': pd.DataFrame(params_list),
     }
 
-
-# ==========================================================
-# 2. EFA-Initialized MCR-ALS
-# ==========================================================
 def compute_efa(D, n_sv=6):
-    """Compute Forward and Backward Evolving Factor Analysis singular value trajectories."""
+    \
     n_rows = D.shape[0]
     fwd = np.zeros((n_rows, n_sv))
     bwd = np.zeros((n_rows, n_sv))
@@ -210,9 +191,8 @@ def compute_efa(D, n_sv=6):
         bwd[n_rows - k, :m2] = s_b[:m2]
     return fwd, bwd
 
-
 def enforce_unimodality_1d(c, tol_factor=1.0):
-    """Project 1D non-negative concentration profile to unimodal shape around its peak."""
+    \
     c = np.maximum(c, 0.0)
     idx_max = int(np.argmax(c))
     out = c.copy()
@@ -224,14 +204,13 @@ def enforce_unimodality_1d(c, tol_factor=1.0):
             out[k] = out[k - 1]
     return out
 
-
 def run_mcr_als(wl, D_input, n_comp=3, unimodal_cols=(0, 1, 2), max_iter=400, tol=1e-7, offset_vec=None):
-    """
-    Standard EFA-initialized MCR-ALS with:
-      - Non-negativity on C and S (exact NNLS)
-      - Unimodality on coordination species concentration profiles
-      - Unit-area spectral normalization on S (consistent with SGF and CINN-SQR)
-    """
+    \
+\
+\
+\
+\
+\
     fwd, bwd = compute_efa(D_input, n_sv=max(n_comp, 5))
     C = np.zeros((D_input.shape[0], n_comp))
     for j in range(n_comp):
@@ -298,19 +277,15 @@ def run_mcr_als(wl, D_input, n_comp=3, unimodal_cols=(0, 1, 2), max_iter=400, to
         'n_iter': len(lof_hist),
     }
 
-
-# ==========================================================
-# 3. Clean End-to-End CINN-SQR (ExactSkew v2, lam_smooth=0.05)
-# ==========================================================
 class CleanCINNSQR(nn.Module):
-    """
-    Chemistry-Informed Neural Network for Spectral Resolution (CINN-SQR).
-    - Dual-branch encoder:
-        * Speciation branch: baseline-invariant normalized spectral shape + pH -> Softmax w = [w_Mono, w_Bis, w_Tris]
-        * Intensity/baseline branch: normalized spectral shape + (min, max, mean) + pH -> amp, amp_G0, linear baseline
-    - Parameterized unit-area skewed Gaussian component spectra capturing true LMCT asymmetry
-      (Mono ~725 nm, left-skewed Bis ~580 nm, right-skewed Tris ~500 nm, and auxiliary low-pH G0).
-    """
+    \
+\
+\
+\
+\
+\
+\
+\
     def __init__(self, n_spec_bins=41, use_shape_bounds=True):
         super().__init__()
         self.n_spec_bins = n_spec_bins
@@ -339,7 +314,7 @@ class CleanCINNSQR(nn.Module):
             self.raw_sigma = nn.Parameter(torch.tensor([0.0, 0.5, 0.6, 0.0]))
             self.raw_alpha = nn.Parameter(torch.tensor([-0.2, -1.2, 0.8, 0.2]))
         else:
-            # Unconstrained parameterization for Data-Only ablation (L1 / RD)
+
             self.raw_mu = nn.Parameter(torch.tensor([720.0, 580.0, 495.0, 420.0]))
             self.raw_mu0_shift = nn.Parameter(torch.tensor(0.0))
             self.raw_sigma = nn.Parameter(torch.tensor([80.0, 75.0, 60.0, 40.0]))
@@ -396,7 +371,7 @@ class CleanCINNSQR(nn.Module):
 
         bg_params = self.head_bg(h_scale)
         if self.use_shape_bounds:
-            # Strictly horizontal non-negative offset baseline (b1 = 0)
+
             b0 = torch.nn.functional.softplus(bg_params[:, 0:1])
             baseline = b0.expand(-1, wl_t.shape[0])
         else:
@@ -421,7 +396,6 @@ class CleanCINNSQR(nn.Module):
         recon = comp_m + comp_b + comp_t + comp_0 + baseline
         return recon, w, (comp_0, comp_m, comp_b, comp_t), baseline
 
-
 def train_cinn_sqr(
     D_train,
     ph_train,
@@ -432,14 +406,14 @@ def train_cinn_sqr(
     epochs=2600,
     lr=3e-3,
 ):
-    """
-    Train CleanCINNSQR under 5 hierarchical ablation configurations (M1-M5):
-      - 'data_only'    (M1): L_data,abs only, unconstrained spectral shapes & baseline.
-      - 'shape_region' (M2): + Physical LMCT line-shape bounds, flat Softplus baseline & L_data,rel.
-      - 'smooth_only'  (M3): + Cross-pH smoothness L_smooth only (without L_bound, L_mono, L_uni).
-      - 'no_mono'      (M4): + Acidic/alkaline boundary prior L_bound (without L_mono, L_uni).
-      - 'full'         (M5): Full CINN-SQR (+ hinge safeguards L_mono & L_uni).
-    """
+    \
+\
+\
+\
+\
+\
+\
+\
     torch.manual_seed(seed)
     np.random.seed(seed)
 
@@ -468,7 +442,6 @@ def train_cinn_sqr(
     target_low = torch.tensor([1.0, 0.0, 0.0], dtype=torch.float32)
     target_high = torch.tensor([0.0, 0.0, 1.0], dtype=torch.float32)
 
-    # Locked-in principled weights (lam_smooth = 0.05; data fidelity ~87.7% of converged loss)
     lam_rel = 0.04 if use_rel else 0.0
     lam_smooth = (0.05 * prior_scale) if use_smooth else 0.0
     lam_bound = (0.05 * prior_scale) if use_bound else 0.0
@@ -480,18 +453,14 @@ def train_cinn_sqr(
         opt.zero_grad()
         recon, w, comps, bg = model(Y_tr, P_tr, wl_t)
 
-        # L_data,abs: global MSE
         l_data_abs = torch.mean((recon - Y_tr) ** 2)
 
-        # L_data,rel: variance-normalized relative MSE
         l_data_rel = torch.mean(((recon - Y_tr) ** 2) / spec_var)
 
-        # L_smooth: first & second finite differences across pH
         dw = w[1:] - w[:-1]
         d2w = w[2:] - 2.0 * w[1:-1] + w[:-2]
         l_smooth = torch.mean(dw ** 2) + 5.0 * torch.mean(d2w ** 2)
 
-        # L_bound: physical coordination-state endpoints
         l_bound = torch.tensor(0.0)
         if low_mono_mask.any():
             l_bound = l_bound + torch.mean((w[low_mono_mask] - target_low) ** 2)
@@ -500,10 +469,8 @@ def train_cinn_sqr(
         if low_tris_mask.any():
             l_bound = l_bound + torch.mean(w[low_tris_mask, 2] ** 2)
 
-        # L_mono: hinge safeguard for Mono decrease & Tris increase
         l_mono = torch.mean(torch.relu(dw[:, 0]) ** 2) + torch.mean(torch.relu(-dw[:, 2]) ** 2)
 
-        # L_uni: hinge safeguard for Bis unimodality
         dw_bis_left = w[1:bis_peak_idx + 1, 1] - w[:bis_peak_idx, 1]
         dw_bis_right = w[bis_peak_idx + 1:, 1] - w[bis_peak_idx:-1, 1]
         l_uni = 0.5 * (torch.mean(torch.relu(-dw_bis_left) ** 2) + torch.mean(torch.relu(dw_bis_right) ** 2))
@@ -536,9 +503,8 @@ def train_cinn_sqr(
     model.eval()
     return model, loss_breakdown
 
-
 def predict_cinn_sqr(model, D_eval, ph_eval, wl_np):
-    """Run forward inference without gradient tracking."""
+    \
     wl_t = torch.tensor(wl_np, dtype=torch.float32)
     with torch.no_grad():
         recon, w, comps, bg = model(
@@ -573,9 +539,8 @@ def predict_cinn_sqr(model, D_eval, ph_eval, wl_np):
         'rmse': rmse,
     }
 
-
 def fit_boltzmann_phenomenological(phs, fracs):
-    """Phenomenological Boltzmann parameterization of Mono and Tris curves."""
+    \
     def boltz(x, A1, A2, x0, dx):
         return A2 + (A1 - A2) / (1.0 + np.exp((x - x0) / dx))
 

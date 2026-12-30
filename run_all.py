@@ -1,8 +1,8 @@
-"""
-run_all.py
-Reproduces the complete computational and experimental validation pipeline
-in sequence (Steps 1-4) and saves all outputs under results/.
-"""
+\
+\
+\
+\
+\
 
 import subprocess
 import sys

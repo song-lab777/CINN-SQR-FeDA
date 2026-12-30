@@ -1,16 +1,16 @@
-"""
-step3_synthetic_thermodynamic.py
-Builds a physically grounded thermodynamic speciation model for Fe(III)-dopamine (1:3, 0.5 mM Fe, 1.5 mM DA)
-incorporating:
-  - Dopamine catechol protonation equilibria (pKa1, pKa2)
-  - Fe(III) aqueous hydrolysis (pH-dependent free Fe(III) activity)
-  - Stepwise coordination stability constants (log beta1, log beta2, log beta3)
-  - Exact mass balance for both Fe(III) and dopamine (yielding coordinated DA fraction -> Reviewer 3 #2)
-  - Distinct species molar absorption coefficients (illustrating optical contribution vs molar fraction -> Reviewer 2 #1)
-
-Generates a noisy, baseline-drifting, slightly peak-shifting synthetic UV-Vis spectral dataset with KNOWN GROUND TRUTH,
-and blindly benchmarks Unified SGF, EFA-MCR-ALS, and Clean CINN-SQR on recovering the true speciation profiles and pH0.
-"""
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
 
 import os
 import json
@@ -46,34 +46,29 @@ plt.rcParams['ytick.major.width'] = 1.0
 plt.rcParams['xtick.direction'] = 'in'
 plt.rcParams['ytick.direction'] = 'in'
 
-
-# ==========================================================
-# 1. Exact Mass-Balance Thermodynamic Speciation Solver
-# ==========================================================
 def solve_feda_thermodynamics(
     phs,
-    Fe_tot=5e-4,    # 0.5 mM Fe3+ (exact experimental concentration in Text S1!)
-    DA_tot=1.5e-3,  # 1.5 mM DA (1:3 molar ratio)
-    pKa1=8.9,       # Dopamine first catechol OH pKa
-    pKa2=10.6,      # Dopamine second catechol OH pKa (literature ~10.5-13; effective 10.6 gives realistic transition window)
-    logB1=16.5,     # Effective stepwise log beta1 (FeL+)
-    logB2=29.8,     # Effective overall log beta2 (FeL2-)
-    logB3=39.2,     # Effective overall log beta3 (FeL3 3-)
+    Fe_tot=5e-4,
+    DA_tot=1.5e-3,
+    pKa1=8.9,
+    pKa2=10.6,
+    logB1=16.5,
+    logB2=29.8,
+    logB3=39.2,
     include_hydrolysis=True,
 ):
-    """
-    Solve coupled mass balances at each pH:
-      Fe_tot = [Fe3+] * alpha_OH + B1*[Fe3+]*[L] + B2*[Fe3+]*[L]^2 + B3*[Fe3+]*[L]^3
-      DA_tot = [L] * alpha_H + B1*[Fe3+]*[L] + 2*B2*[Fe3+]*[L]^2 + 3*B3*[Fe3+]*[L]^3
-    where [L] = [DA^{2-}] (fully deprotonated catecholate dianion).
-    """
+    \
+\
+\
+\
+\
+\
     Ka1 = 10.0 ** (-pKa1)
     Ka2 = 10.0 ** (-pKa2)
     B1 = 10.0 ** logB1
     B2 = 10.0 ** logB2
     B3 = 10.0 ** logB3
 
-    # Fe(III) soluble hydrolysis constants (log *beta_1=-2.19, log *beta_2=-5.67, log *beta_3=-12.56)
     k_oh1 = 10.0 ** (-2.19)
     k_oh2 = 10.0 ** (-5.67)
     k_oh3 = 10.0 ** (-12.56)
@@ -115,50 +110,35 @@ def solve_feda_thermodynamics(
     X_molar = np.column_stack([x_mono, x_bis, x_tris])
     return X_molar, x_free_fe, f_da_coord
 
-
-# ==========================================================
-# 2. Generate Realistic Synthetic UV-Vis Dataset (Known Truth)
-# ==========================================================
 wl = np.linspace(400.0, 800.0, 801)
 phs = np.round(np.arange(3.0, 9.05, 0.1), 1)
 
 X_molar, x_free_fe, f_da_coord = solve_feda_thermodynamics(phs)
 
-# Realistic integrated molar extinction coefficient ratios (Mono : Bis : Tris = 1.0 : 2.1 : 3.0)
-# Based on literature Fe3+-catechol LMCT intensities (Sever & Wilker; Avdeef et al.)
-eps_int = np.array([120.0, 250.0, 360.0])  # proportional to integrated molar absorptivity
+eps_int = np.array([120.0, 250.0, 360.0])
 opt_contrib = X_molar * eps_int[None, :]
 W_true_opt = opt_contrib / opt_contrib.sum(axis=1, keepdims=True)
 
-# Construct synthetic UV-Vis spectra with:
-#   - slight pH-dependent peak shift (+/- 2.5 nm, realistic non-strict bilinearity)
-#   - auxiliary low-pH G0 band (pH < 4.5)
-#   - pH-dependent baseline/scattering drift
-#   - realistic measurement noise (sigma = 0.012 a.u.)
 rng = np.random.default_rng(2026)
 D_syn_clean = np.zeros((len(phs), len(wl)))
 for i, ph in enumerate(phs):
     ph_n = (ph - 3.0) / 6.0
-    # Realistic strongly overlapping asymmetric Fe3+-DA LMCT line shapes + slight +/- 3 nm micro-shifts
+
     gm = skewed_gauss_unit_np(wl, 745.0 + 3.0 * np.sin(ph_n * np.pi), 95.0, -0.22)
     gb = skewed_gauss_unit_np(wl, 650.0 - 3.0 * ph_n, 138.0, -1.65)
     gt = skewed_gauss_unit_np(wl, 435.0 + 2.5 * ph_n, 122.0, 1.45)
 
-    # Complexation yield factor (rises smoothly from low pH as Fe complexes form)
     yield_f = 1.0 - x_free_fe[i]
     spec_lmct = yield_f * (opt_contrib[i, 0] * gm + opt_contrib[i, 1] * gb + opt_contrib[i, 2] * gt)
 
-    # Low-pH G0 oxidation/UV shoulder
     g0_amp = 25.0 * (1.0 / (1.0 + np.exp((ph - 4.1) * 3.5)))
     g0_spec = g0_amp * skewed_gauss_unit_np(wl, 415.0 + 25.0 * min((ph - 3.0) / 1.5, 1.0), 38.0, 0.2)
 
-    # Drifting horizontal offset baseline (matching real UV-Vis offset drift)
     bg = 0.05 + 0.35 * (ph_n ** 2)
     D_syn_clean[i] = spec_lmct + g0_spec + bg
 
 D_syn_noisy = D_syn_clean + rng.normal(0.0, 0.022, size=D_syn_clean.shape)
 
-# Check ground-truth Boltzmann centers for BOTH molar fractions and optical contribution fractions
 bz_molar = fit_boltzmann_phenomenological(phs, X_molar)
 bz_opt = fit_boltzmann_phenomenological(phs, W_true_opt)
 print("=== Synthetic Thermodynamic Ground Truth ===")
@@ -166,9 +146,6 @@ print(f"  True Molar Fractions:   Mono pH0={bz_molar['mono']['pH0']:.3f}, Tris p
 print(f"  True Optical Fractions: Mono pH0={bz_opt['mono']['pH0']:.3f}, Tris pH0={bz_opt['tris']['pH0']:.3f}, Bis peak={bz_opt['bis_peak_pH']:.1f}")
 print(f"  Coordinated DA fraction: pH 3.0 -> {f_da_coord[0]:.3f}, pH 6.0 -> {f_da_coord[30]:.3f}, pH 9.0 -> {f_da_coord[-1]:.3f}")
 
-# ==========================================================
-# 3. Blind Recovery Benchmark: SGF vs MCR-ALS vs CINN-SQR
-# ==========================================================
 print("\n=== Running Blind Recovery on Synthetic Ground-Truth Spectra ===")
 t0 = time.time()
 sgf_syn = run_unified_sgf(wl, phs, D_syn_noisy)
@@ -177,7 +154,7 @@ print(f"  [SGF] ({time.time()-t0:.1f}s) Spec R2={sgf_syn['r2'].mean():.4f}")
 t0 = time.time()
 off_syn = D_syn_noisy.min(axis=1, keepdims=True)
 mcr_syn = run_mcr_als(wl, D_syn_noisy - off_syn, n_comp=3, unimodal_cols=(0, 1, 2), offset_vec=off_syn)
-# Optimal component-label alignment (resolves permutation ambiguity in unsupervised MCR-ALS)
+
 import itertools
 best_perm = min(itertools.permutations([0, 1, 2]),
                 key=lambda p: np.mean(np.abs(mcr_syn['fracs'][:, list(p)] - W_true_opt)))
@@ -193,8 +170,6 @@ print(f"  [CINN-SQR Full] ({time.time()-t0:.1f}s) Spec R2={cinn_syn['r2'].mean()
 m_syn_nm, _ = train_cinn_sqr(D_syn_noisy, phs, wl, config='no_mono', prior_scale=1.0, seed=42, epochs=2500)
 cinn_syn_nm = predict_cinn_sqr(m_syn_nm, D_syn_noisy, phs, wl)
 
-# Evaluate recovery errors against W_true_opt (optical contribution ground truth)
-# AND demonstrate exact molar-fraction recovery after dividing by known eps_int!
 def eval_recovery(name, fracs_pred, W_true):
     mae = float(np.mean(np.abs(fracs_pred - W_true)))
     rmse = float(np.sqrt(np.mean((fracs_pred - W_true) ** 2)))
@@ -219,7 +194,6 @@ rows = [
     eval_recovery('CINN-SQR (Full)', cinn_syn['fracs'], W_true_opt),
 ]
 
-# Convert CINN-SQR optical fractions to molar fractions via eps_int calibration (Reviewer 2 #1!)
 X_cinn_calibrated = (cinn_syn['fracs'] / eps_int[None, :])
 X_cinn_calibrated /= X_cinn_calibrated.sum(axis=1, keepdims=True)
 molar_mae = float(np.mean(np.abs(X_cinn_calibrated - X_molar)))
@@ -234,14 +208,10 @@ with open(os.path.join(OUT_DIR, "step3_summary.json"), "w", encoding="utf-8") as
         'recovery_rows': rows,
     }, f, indent=2)
 
-# ==========================================================
-# 4. Plot Synthetic Ground-Truth Validation & Thermodynamic Analysis
-# ==========================================================
 fig, axes = plt.subplots(2, 3, figsize=(15.5, 9.0), dpi=200)
 colors = ['#35978F', '#3B78A8', '#7E5FA4']
 names = ['Mono (1:1)', 'Bis (1:2)', 'Tris (1:3)']
 
-# (a) Thermodynamic true molar vs optical contributions + DA coordinated fraction
 ax = axes[0, 0]
 for k in range(3):
     ax.plot(phs, X_molar[:, k], '-', color=colors[k], lw=2.0, label=f'Molar {names[k]}')
@@ -250,7 +220,6 @@ ax.plot(phs, f_da_coord, 'k:', lw=1.8, label='Coordinated DA frac')
 ax.set_title('(a) Thermodynamic Model (pKa + Hydrolysis)\nMolar vs Optical Fractions & Coord. DA', fontsize=10, fontweight='bold')
 ax.set_xlabel('pH'); ax.set_ylabel('Fraction'); ax.set_ylim(-0.04, 1.05); ax.grid(alpha=0.25); ax.legend(fontsize=7, ncol=2)
 
-# (b-d) Blind Recovery vs Ground Truth (SGF, MCR-ALS, CINN-SQR)
 for ax, fracs_p, r_idx, title_pfx in [
     (axes[0, 1], sgf_syn['fracs'], 0, '(b) Unified SGF'),
     (axes[0, 2], mcr_syn['fracs'], 1, '(c) EFA-MCR-ALS'),
@@ -263,7 +232,6 @@ for ax, fracs_p, r_idx, title_pfx in [
     ax.set_title(f'{title_pfx}\n(MAE={mae_v:.4f}; dashed=Ground Truth)', fontsize=10, fontweight='bold')
     ax.set_xlabel('pH'); ax.set_ylabel('Relative Optical Contribution'); ax.set_ylim(-0.04, 1.05); ax.grid(alpha=0.25); ax.legend(fontsize=7.5)
 
-# (e) eps-calibrated CINN-SQR vs True Molar Fractions (Reviewer 2 #1!)
 ax = axes[1, 1]
 for k in range(3):
     ax.plot(phs, X_molar[:, k], '--', color=colors[k], lw=1.5, alpha=0.7, label=f'True Molar {names[k]}')
@@ -271,7 +239,6 @@ for k in range(3):
 ax.set_title(f'(e) Molar Fraction Recovery after ε-Calibration\n(MAE vs True Molar = {molar_mae:.4f})', fontsize=10, fontweight='bold')
 ax.set_xlabel('pH'); ax.set_ylabel('Species Molar Fraction'); ax.set_ylim(-0.04, 1.05); ax.grid(alpha=0.25); ax.legend(fontsize=7, ncol=2)
 
-# (f) Summary bar chart of recovery MAE & RMSE
 ax = axes[1, 2]
 m_names = [r['Model'].replace(' ', '\n') for r in rows]
 maes = [r['Frac_MAE'] for r in rows]

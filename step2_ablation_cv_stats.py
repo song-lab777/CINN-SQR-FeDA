@@ -48,11 +48,11 @@ def tv(fracs):
 # ==========================================================
 print("=== [1/4] 5-Level Hierarchical Ablation (M1-M5) ===")
 ablation_configs = [
-    ('data_only',    'M1: L_data,abs only'),
-    ('shape_region', 'M2: + LMCT bounds & L_data,rel'),
-    ('smooth_only',  'M3: + L_smooth (w/o L_bound)'),
-    ('no_mono',      'M4: + L_bound (w/o L_mono, L_uni)'),
-    ('full',         'M5: Full CINN-SQR (+ L_mono, L_uni)'),
+    ('data_only',    'M1: L_data,abs (unconstrained bands)'),
+    ('shape_region', 'M2: L_data,abs + L_data,rel (bounded LMCT bands)'),
+    ('smooth_only',  'M3: L_data,abs + L_data,rel + L_smooth'),
+    ('no_mono',      'M4: L_data,abs + L_data,rel + L_smooth + L_bound'),
+    ('full',         'M5: L_data,abs + L_data,rel + L_smooth + L_bound + L_mono + L_uni (Full)'),
 ]
 ablation_res = {}
 ablation_table = []
@@ -219,11 +219,11 @@ with open(os.path.join(OUT_DIR, "step2_stats_summary.json"), "w", encoding="utf-
 # ==========================================================
 fig, axes = plt.subplots(2, 3, figsize=(15.5, 9.2), dpi=300)
 cfg_styles = {
-    'data_only':    ('#7F8C8D', ':',  r'M1: $L_{\mathrm{data,abs}}$ only'),
-    'shape_region': ('#E69F00', '-.', r'M2: + LMCT bounds & $L_{\mathrm{data,rel}}$'),
-    'smooth_only':  ('#6A3D9A', '-',  r'M3: + $L_{\mathrm{smooth}}$ (w/o $L_{\mathrm{bound}}$)'),
-    'no_mono':      ('#009E73', '--', r'M4: + $L_{\mathrm{bound}}$ (w/o $L_{\mathrm{mono}}, L_{\mathrm{uni}}$)'),
-    'full':         ('#E64B35', '-',  r'M5: Full CINN-SQR (+ $L_{\mathrm{mono}}, L_{\mathrm{uni}}$)'),
+    'data_only':    ('#7F8C8D', ':',  r'M1: $L_{\mathrm{data,abs}}$ (unconstrained bands)'),
+    'shape_region': ('#E69F00', '-.', r'M2: $L_{\mathrm{data,abs}} + L_{\mathrm{data,rel}}$ (bounded LMCT bands)'),
+    'smooth_only':  ('#6A3D9A', '-',  r'M3: $L_{\mathrm{data,abs}} + L_{\mathrm{data,rel}} + L_{\mathrm{smooth}}$'),
+    'no_mono':      ('#009E73', '--', r'M4: $L_{\mathrm{data,abs}} + L_{\mathrm{data,rel}} + L_{\mathrm{smooth}} + L_{\mathrm{bound}}$'),
+    'full':         ('#E64B35', '-',  r'M5: $L_{\mathrm{data,abs}} + L_{\mathrm{data,rel}} + L_{\mathrm{smooth}} + L_{\mathrm{bound}} + L_{\mathrm{mono}} + L_{\mathrm{uni}}$ (Full)'),
 }
 
 # (a) R2 across pH
@@ -260,8 +260,8 @@ for idx_sp, (sp_name, sub) in enumerate([('Mono (1:1)', '(d)'), ('Bis (1:2)', '(
     ax.set_ylim(-0.04, 1.06)
 
 handles, labels = axes[0, 0].get_legend_handles_labels()
-fig.legend(handles, labels, loc='upper center', bbox_to_anchor=(0.5, 0.995), ncol=3, frameon=False, fontsize=10.5)
-plt.tight_layout(rect=[0, 0, 1, 0.91])
+fig.legend(handles, labels, loc='upper center', bbox_to_anchor=(0.5, 0.995), ncol=2, frameon=False, fontsize=10.0)
+plt.tight_layout(rect=[0, 0, 1, 0.89])
 plt.savefig(os.path.join(OUT_DIR, "step2_hierarchical_ablation.png"), dpi=300)
 plt.close()
 

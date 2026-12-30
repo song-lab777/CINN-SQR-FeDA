@@ -230,7 +230,7 @@ with open(os.path.join(OUT_DIR, "step3_summary.json"), "w", encoding="utf-8") as
 # 4. Plot Synthetic Ground-Truth Validation & Thermodynamic Analysis
 # ==========================================================
 fig, axes = plt.subplots(2, 3, figsize=(15.5, 9.0), dpi=200)
-colors = ['#2ca02c', '#1f77b4', '#d62728']
+colors = ['#5E9C88', '#5C82A8', '#8B6FA8']
 names = ['Mono (1:1)', 'Bis (1:2)', 'Tris (1:3)']
 
 # (a) Thermodynamic true molar vs optical contributions + DA coordinated fraction
@@ -270,8 +270,8 @@ maes = [r['Frac_MAE'] for r in rows]
 rmses = [r['Frac_RMSE'] for r in rows]
 x_pos = np.arange(len(rows))
 w_bar = 0.35
-ax.bar(x_pos - w_bar/2, maes, w_bar, label='Fraction MAE', color='#1f77b4')
-ax.bar(x_pos + w_bar/2, rmses, w_bar, label='Fraction RMSE', color='#ff7f0e')
+ax.bar(x_pos - w_bar/2, maes, w_bar, label='Fraction MAE', color='#CCD9E8', edgecolor='#4A6D91')
+ax.bar(x_pos + w_bar/2, rmses, w_bar, label='Fraction RMSE', color='#DCD3E8', edgecolor='#735890')
 for xp, m_v, r_v in zip(x_pos, maes, rmses):
     ax.text(xp - w_bar/2, m_v + 0.003, f'{m_v:.3f}', ha='center', va='bottom', fontsize=8)
     ax.text(xp + w_bar/2, r_v + 0.003, f'{r_v:.3f}', ha='center', va='bottom', fontsize=8)

@@ -179,21 +179,21 @@ def main():
 
     # Plot Fig: step4_external_batch_validation.png
     fig, axes = plt.subplots(2, 2, figsize=(12.2, 8.8))
-    c3 = ["#2ca02c", "#1f77b4", "#d62728"]
+    c3 = ["#5E9C88", "#5C82A8", "#8B6FA8"]
     names = ["Mono (1:1)", "Bis (1:2)", "Tris (1:3)"]
 
     ax = axes[0, 0]
-    ax.plot(ph1, sg1.max(axis=1) - sg1.min(axis=1), color="#1f77b4", lw=2.0, label="Batch 1 (Training, 61 pts)")
-    ax.plot(ph2, sg2.max(axis=1) - sg2.min(axis=1), "o--", color="#2ca02c", ms=3.8, lw=1.4, label="Batch 2 (External, 31 pts)")
-    ax.plot(ph3, sg3.max(axis=1) - sg3.min(axis=1), "s:", color="#d62728", ms=4.8, lw=1.6, label="Batch 3 (External, 13 pts)")
+    ax.plot(ph1, sg1.max(axis=1) - sg1.min(axis=1), color="#5C82A8", lw=2.0, label="Batch 1 (Training, 61 pts)")
+    ax.plot(ph2, sg2.max(axis=1) - sg2.min(axis=1), "o--", color="#5E9C88", ms=3.8, lw=1.4, label="Batch 2 (External, 31 pts)")
+    ax.plot(ph3, sg3.max(axis=1) - sg3.min(axis=1), "s:", color="#8B6FA8", ms=4.8, lw=1.6, label="Batch 3 (External, 13 pts)")
     ax.set_title("(a) Net Spectral Amplitude Across Three Independent Batches")
     ax.set_xlabel("pH"); ax.set_ylabel("Net Peak Absorbance (a.u.)")
-    ax.legend(frameon=True, loc="upper left"); ax.grid(alpha=0.25)
+    ax.legend(frameon=False, loc="upper left"); ax.grid(alpha=0.25)
 
     ax = axes[0, 1]
-    ax.plot(ph2, res_b2["r2"], "o-", color="#2ca02c", ms=4.2, lw=1.6,
+    ax.plot(ph2, res_b2["r2"], "o-", color="#5E9C88", ms=4.2, lw=1.6,
             label=f"Batch 2 Blind $R^2$ ({res_b2['r2'].mean():.4f} ± {res_b2['r2'].std():.4f})")
-    ax.plot(ph3, res_b3["r2"], "s-", color="#d62728", ms=5.0, lw=1.6,
+    ax.plot(ph3, res_b3["r2"], "s-", color="#8B6FA8", ms=5.0, lw=1.6,
             label=f"Batch 3 Blind $R^2$ ({res_b3['r2'].mean():.4f} ± {res_b3['r2'].std():.4f})")
     ax.axhline(0.90, color="gray", ls="--", lw=1.0, alpha=0.7)
     ax.set_title("(b) Zero-Retraining Blind Reconstruction Fidelity ($R^2$)")
@@ -226,13 +226,13 @@ def main():
 
     # Standalone clean Fig. 5 (CINN-SQR + Boltzmann) for main manuscript replacement
     fig, ax = plt.subplots(figsize=(7.2, 4.6))
-    ax.plot(ph1, res_b1["fracs"][:, 0], "o", color="#2ca02c", ms=4.2, alpha=0.85, label="Mono (1:1) — CINN-SQR")
-    ax.plot(ph1, boltz_b1["mono"]["curve"], "-", color="#1b7a1b", lw=2.0,
+    ax.plot(ph1, res_b1["fracs"][:, 0], "o", color="#5E9C88", ms=4.2, alpha=0.85, label="Mono (1:1) — CINN-SQR")
+    ax.plot(ph1, boltz_b1["mono"]["curve"], "-", color="#3D7361", lw=2.0,
             label=f"Mono Boltzmann ($pH_0$ = {boltz_b1['mono']['pH0']:.2f}, $R^2$ = {boltz_b1['mono']['R2']:.4f})")
-    ax.plot(ph1, res_b1["fracs"][:, 1], "s--", color="#1f77b4", ms=4.0, lw=1.6, alpha=0.90,
+    ax.plot(ph1, res_b1["fracs"][:, 1], "s--", color="#5C82A8", ms=4.0, lw=1.6, alpha=0.90,
             label=f"Bis (1:2) — CINN-SQR (peak {boltz_b1['bis_max']:.3f} at pH {boltz_b1['bis_peak_pH']:.1f})")
-    ax.plot(ph1, res_b1["fracs"][:, 2], "^", color="#d62728", ms=4.4, alpha=0.85, label="Tris (1:3) — CINN-SQR")
-    ax.plot(ph1, boltz_b1["tris"]["curve"], "-", color="#a01515", lw=2.0,
+    ax.plot(ph1, res_b1["fracs"][:, 2], "^", color="#8B6FA8", ms=4.4, alpha=0.85, label="Tris (1:3) — CINN-SQR")
+    ax.plot(ph1, boltz_b1["tris"]["curve"], "-", color="#634880", lw=2.0,
             label=f"Tris Boltzmann ($pH_0$ = {boltz_b1['tris']['pH0']:.2f}, $R^2$ = {boltz_b1['tris']['R2']:.4f})")
     ax.set_xlabel("pH"); ax.set_ylabel("Relative Optical Contribution Fraction")
     ax.set_xlim(2.9, 9.1); ax.set_ylim(-0.04, 1.06)
@@ -354,32 +354,32 @@ def main():
 
     # (a) Mono calibration + inset saturation check
     ax = axes[0, 0]
-    ax.plot(c_m, m_area, "o", color="#2ca02c", ms=6.5, label="Measured LMCT area")
-    ax.plot(c_m, yhat_am, "-", color="#1b7a1b", lw=2.0,
+    ax.plot(c_m, m_area, "o", color="#5E9C88", ms=6.5, label="Measured LMCT area")
+    ax.plot(c_m, yhat_am, "-", color="#3D7361", lw=2.0,
             label=f"$\\varepsilon_{{\\mathrm{{int}}}}$ = {eps_int_m:.1f} ($R^2$ = {r2_am:.4f})\n$\\varepsilon_{{\\max}}$ = {eps_pk_m*1000:.0f} M$^{{-1}}$cm$^{{-1}}$")
     ax.set_title("(a) Mono End-Member Calibration (pH 3.5)")
     ax.set_xlabel("[Fe$^{3+}$] (mM)"); ax.set_ylabel("Integrated LMCT Area (nm·a.u.)")
-    ax.legend(frameon=True, loc="upper left", fontsize=8.0); ax.grid(alpha=0.25)
+    ax.legend(frameon=False, loc="upper left", fontsize=8.0); ax.grid(alpha=0.25)
     # Inset showing MS1-MS4 saturation plateau
     ins = ax.inset_axes([0.52, 0.12, 0.44, 0.36])
-    ins.plot(ms_ratios, ms_a730, "s-", color="#2ca02c", ms=4.5, lw=1.4)
+    ins.plot(ms_ratios, ms_a730, "s-", color="#5E9C88", ms=4.5, lw=1.4)
     ins.set_title("Ligand Saturation", fontsize=7.5)
     ins.set_xlabel("DA:Fe", fontsize=7); ins.set_ylabel("$A_{730}$", fontsize=7)
     ins.set_ylim(0.35, 0.56); ins.tick_params(labelsize=6.8); ins.grid(alpha=0.25)
 
     # (b) Bis calibration
     ax = axes[0, 1]
-    ax.plot(c_bt, b_area, "o", color="#1f77b4", ms=6.5, label="Measured integrated area")
-    ax.plot(c_bt, yhat_ab, "-", color="#144d78", lw=2.0,
+    ax.plot(c_bt, b_area, "o", color="#5C82A8", ms=6.5, label="Measured integrated area")
+    ax.plot(c_bt, yhat_ab, "-", color="#3D5E80", lw=2.0,
             label=f"$\\varepsilon_{{\\mathrm{{int}}}}$ = {eps_int_b:.1f} ($R^2$ = {r2_ab:.4f})\n$\\varepsilon_{{\\max}}$ = {eps_pk_b*1000:.0f} M$^{{-1}}$cm$^{{-1}}$")
     ax.set_title("(b) Bis End-Member Calibration (pH 6.0)")
     ax.set_xlabel("[Fe$^{3+}$] (mM)"); ax.set_ylabel("Integrated Area (nm·a.u.)")
-    ax.legend(frameon=True, loc="upper left", fontsize=8.0); ax.grid(alpha=0.25)
+    ax.legend(frameon=False, loc="upper left", fontsize=8.0); ax.grid(alpha=0.25)
 
     # (c) Tris calibration
     ax = axes[0, 2]
-    ax.plot(c_bt, t_area, "o", color="#d62728", ms=6.5, label="Measured integrated area")
-    ax.plot(c_bt, yhat_at, "-", color="#941818", lw=2.0,
+    ax.plot(c_bt, t_area, "o", color="#8B6FA8", ms=6.5, label="Measured integrated area")
+    ax.plot(c_bt, yhat_at, "-", color="#634880", lw=2.0,
             label=f"$\\varepsilon_{{\\mathrm{{int}}}}$ = {eps_int_t:.1f} ($R^2$ = {r2_at:.4f})\n$\\varepsilon_{{\\max}}$ = {eps_pk_t*1000:.0f} M$^{{-1}}$cm$^{{-1}}$")
     ax.set_title("(c) Tris End-Member Calibration (pH 8.8)")
     ax.set_xlabel("[Fe$^{3+}$] (mM)"); ax.set_ylabel("Integrated Area (nm·a.u.)")
@@ -401,8 +401,8 @@ def main():
     mol_vals = [boltz_mol["mono"]["pH0"], boltz_mol["bis_peak_pH"], boltz_mol["tris"]["pH0"]]
     x_pos = np.arange(3)
     w_bar = 0.34
-    b1_bars = ax.bar(x_pos - w_bar/2, opt_vals, w_bar, color="#7fa8d4", edgecolor="#1f4e79", label="Optical ($w_k$)")
-    b2_bars = ax.bar(x_pos + w_bar/2, mol_vals, w_bar, color="#e07b73", edgecolor="#941818", label="$\\varepsilon$-Calibrated Molar ($x_k$)")
+    b1_bars = ax.bar(x_pos - w_bar/2, opt_vals, w_bar, color="#CCD9E8", edgecolor="#4A6D91", label="Optical ($w_k$)")
+    b2_bars = ax.bar(x_pos + w_bar/2, mol_vals, w_bar, color="#DCD3E8", edgecolor="#735890", label="$\\varepsilon$-Calibrated Molar ($x_k$)")
     for bars in (b1_bars, b2_bars):
         for bar in bars:
             h = bar.get_height()
@@ -414,12 +414,12 @@ def main():
 
     # (f) Coordinated dopamine fraction f_DA,coord(pH)
     ax = axes[1, 2]
-    ax.plot(ph1, f_da_coord * 100.0, "-", color="#6a3d9a", lw=2.4, label="$f_{\\mathrm{DA,coord}} = (x_M + 2x_B + 3x_T)/3$")
-    ax.fill_between(ph1, 0, f_da_coord * 100.0, color="#6a3d9a", alpha=0.12)
+    ax.plot(ph1, f_da_coord * 100.0, "-", color="#8B6FA8", lw=2.4, label="$f_{\\mathrm{DA,coord}} = (x_M + 2x_B + 3x_T)/3$")
+    ax.fill_between(ph1, 0, f_da_coord * 100.0, color="#8B6FA8", alpha=0.14)
     for p_mark in [3.0, 6.0, 9.0]:
         idx_m = int(np.argmin(np.abs(ph1 - p_mark)))
         v_m = f_da_coord[idx_m] * 100.0
-        ax.plot(p_mark, v_m, "o", color="#4a1d7a", ms=6)
+        ax.plot(p_mark, v_m, "o", color="#634880", ms=6)
         ax.annotate(f"{v_m:.1f}%", (p_mark, v_m), textcoords="offset points",
                     xytext=(-14 if p_mark == 9.0 else 6, -14 if p_mark == 9.0 else 8), fontsize=8.8, fontweight="bold")
     ax.set_title("(f) Coordinated Dopamine Fraction (1:3 Fe/DA)", fontsize=10.5)
@@ -438,11 +438,11 @@ def main():
     j_keys = [f"J{i}" for i in range(1, 11)]
 
     job_specs = [
-        ("Job_pH3.6.xlsx", "(a) pH 3.6 ($C_{\\mathrm{total}}$ = 2.0 mM)\nMono 1:1 Verification", 730.0, 545.0, 0.50, "#2ca02c",
+        ("Job_pH3.6.xlsx", "(a) pH 3.6 ($C_{\\mathrm{total}}$ = 2.0 mM)\nMono 1:1 Verification", 730.0, 545.0, 0.50, "#5E9C88",
          "$A(730) - A(545)$", "Peak $X_{\\mathrm{DA}}$ = 0.50 (1:1)"),
-        ("Job_pH6.0.xlsx", "(b) pH 6.0 ($C_{\\mathrm{total}}$ = 1.0 mM)\nBis 1:2 Band (572–578 nm)", 576.0, 800.0, 0.67, "#1f77b4",
+        ("Job_pH6.0.xlsx", "(b) pH 6.0 ($C_{\\mathrm{total}}$ = 1.0 mM)\nBis 1:2 Band (572–578 nm)", 576.0, 800.0, 0.67, "#5C82A8",
          "$A(576) - A(800)$", "Peak $X_{\\mathrm{DA}}$ = 0.67–0.75\n(slight shift via Fe$^{3+}$ hydrolysis)"),
-        ("Job_pH8.5.xlsx", "(c) pH 8.5 ($C_{\\mathrm{total}}$ = 0.8 mM)\nTris 1:3 Verification", 535.0, 800.0, 0.75, "#d62728",
+        ("Job_pH8.5.xlsx", "(c) pH 8.5 ($C_{\\mathrm{total}}$ = 0.8 mM)\nTris 1:3 Verification", 535.0, 800.0, 0.75, "#8B6FA8",
          "$A(535) - A(800)$ (DA-ox-free)", "Peak $X_{\\mathrm{DA}}$ = 0.75 (1:3)"),
     ]
 

@@ -219,11 +219,11 @@ with open(os.path.join(OUT_DIR, "step2_stats_summary.json"), "w", encoding="utf-
 # ==========================================================
 fig, axes = plt.subplots(2, 3, figsize=(15.5, 9.2), dpi=300)
 cfg_styles = {
-    'data_only':    ('#7F8C8D', ':',  r'M1: $L_{\mathrm{data,abs}}$ (unconstrained bands)'),
-    'shape_region': ('#E69F00', '-.', r'M2: $L_{\mathrm{data,abs}} + L_{\mathrm{data,rel}}$ (bounded LMCT bands)'),
-    'smooth_only':  ('#6A3D9A', '-',  r'M3: $L_{\mathrm{data,abs}} + L_{\mathrm{data,rel}} + L_{\mathrm{smooth}}$'),
-    'no_mono':      ('#009E73', '--', r'M4: $L_{\mathrm{data,abs}} + L_{\mathrm{data,rel}} + L_{\mathrm{smooth}} + L_{\mathrm{bound}}$'),
-    'full':         ('#E64B35', '-',  r'M5: $L_{\mathrm{data,abs}} + L_{\mathrm{data,rel}} + L_{\mathrm{smooth}} + L_{\mathrm{bound}} + L_{\mathrm{mono}} + L_{\mathrm{uni}}$ (Full)'),
+    'data_only':    ('#94A0AD', ':',  r'M1: $L_{\mathrm{data,abs}}$ (unconstrained bands)'),
+    'shape_region': ('#76AEAA', '-.', r'M2: $L_{\mathrm{data,abs}} + L_{\mathrm{data,rel}}$ (bounded LMCT bands)'),
+    'smooth_only':  ('#5E9C88', '-',  r'M3: $L_{\mathrm{data,abs}} + L_{\mathrm{data,rel}} + L_{\mathrm{smooth}}$'),
+    'no_mono':      ('#5C82A8', '--', r'M4: $L_{\mathrm{data,abs}} + L_{\mathrm{data,rel}} + L_{\mathrm{smooth}} + L_{\mathrm{bound}}$'),
+    'full':         ('#8B6FA8', '-',  r'M5: $L_{\mathrm{data,abs}} + L_{\mathrm{data,rel}} + L_{\mathrm{smooth}} + L_{\mathrm{bound}} + L_{\mathrm{mono}} + L_{\mathrm{uni}}$ (Full)'),
 }
 
 # (a) R2 across pH
@@ -269,7 +269,7 @@ plt.close()
 # Plot B: Sensitivity Analysis + 5-Fold CV + Multi-Seed Band
 # ==========================================================
 fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.6), dpi=200)
-colors = ['#2ca02c', '#1f77b4', '#d62728']
+colors = ['#5E9C88', '#5C82A8', '#8B6FA8']
 names = ['Mono', 'Bis', 'Tris']
 
 # (a) Weight sensitivity curves

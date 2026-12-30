@@ -1,7 +1,8 @@
 """
 step2_ablation_cv_stats.py
 Runs:
-  1. 4-Level Hierarchical Ablation (Data-Only -> +Shape/Region -> +Smooth/Bound [No-Mono] -> Full CINN-SQR)
+  1. 5-Level Hierarchical Ablation (M1: L_data,abs only -> M2: +LMCT bounds & L_data,rel ->
+     M3: +L_smooth [w/o L_bound] -> M4: +L_bound [w/o L_mono, L_uni] -> M5: Full CINN-SQR)
   2. Loss-Weight Sensitivity Analysis (prior_scale = 0.1x, 0.25x, 0.5x, 1.0x, 2.0x, 5.0x)
   3. 5-Fold Cross-Validation (held-out pH out-of-sample generalization)
   4. Multi-Seed Reproducibility (N = 5 independent runs)
@@ -43,21 +44,22 @@ def tv(fracs):
     return float(np.sum(np.abs(np.diff(fracs, axis=0))))
 
 # ==========================================================
-# 1. 4-Level Hierarchical Ablation
+# 1. 5-Level Hierarchical Ablation (M1-M5)
 # ==========================================================
-print("=== [1/4] 4-Level Hierarchical Ablation ===")
+print("=== [1/4] 5-Level Hierarchical Ablation (M1-M5) ===")
 ablation_configs = [
-    ('data_only',    'L1: Data-Only (RD)'),
-    ('shape_region', 'L2: +Shape & Region'),
-    ('no_mono',      'L3: +Smooth & Bound (No-Mono)'),
-    ('full',         'L4: Full CINN-SQR'),
+    ('data_only',    'M1: L_data,abs only'),
+    ('shape_region', 'M2: + LMCT bounds & L_data,rel'),
+    ('smooth_only',  'M3: + L_smooth (w/o L_bound)'),
+    ('no_mono',      'M4: + L_bound (w/o L_mono, L_uni)'),
+    ('full',         'M5: Full CINN-SQR (+ L_mono, L_uni)'),
 ]
 ablation_res = {}
 ablation_table = []
 
 for cfg, label in ablation_configs:
     t0 = time.time()
-    m, bd = train_cinn_sqr(D_sg, phs, wl, config=cfg, prior_scale=1.0, seed=42, epochs=2500)
+    m, bd = train_cinn_sqr(D_sg, phs, wl, config=cfg, prior_scale=1.0, seed=42, epochs=2600)
     res = predict_cinn_sqr(m, D_sg, phs, wl)
     res['loss_pct'] = bd['pct']
     res['TV'] = tv(res['fracs'])
@@ -70,14 +72,19 @@ for cfg, label in ablation_configs:
         'RMSE_mean': float(res['rmse'].mean()),
         'RMSE_std': float(res['rmse'].std()),
         'TV': res['TV'],
+        'Mono_pH3': float(res['fracs'][0, 0]),
+        'Bis_pH9': float(res['fracs'][-1, 1]),
+        'Tris_pH9': float(res['fracs'][-1, 2]),
         'Data_loss_pct': float(bd['pct']['L_data_abs'] + bd['pct']['L_data_rel']),
     })
-    print(f"  {label:32s} ({time.time()-t0:4.1f}s) | R2={res['r2'].mean():.4f} +/- {res['r2'].std():.4f} "
+    print(f"  {label:38s} ({time.time()-t0:4.1f}s) | R2={res['r2'].mean():.4f} +/- {res['r2'].std():.4f} "
           f"| RMSE={res['rmse'].mean():.4f} | TV={res['TV']:.3f}")
 
+mae_m3_vs_m4 = float(np.mean(np.abs(ablation_res['smooth_only']['fracs'] - ablation_res['no_mono']['fracs'])))
 mae_nomono_vs_full = float(np.mean(np.abs(ablation_res['no_mono']['fracs'] - ablation_res['full']['fracs'])))
 max_nomono_vs_full = float(np.max(np.abs(ablation_res['no_mono']['fracs'] - ablation_res['full']['fracs'])))
-print(f"  >> No-Mono (L3) vs Full (L4): MAE={mae_nomono_vs_full:.4f}, MaxDiff={max_nomono_vs_full:.4f}")
+print(f"  >> M3 (w/o L_bound) vs M4 (+L_bound): MAE={mae_m3_vs_m4:.4f}")
+print(f"  >> M4 (w/o L_mono, L_uni) vs M5 (Full): MAE={mae_nomono_vs_full:.4f}, MaxDiff={max_nomono_vs_full:.4f}")
 pd.DataFrame(ablation_table).to_csv(os.path.join(OUT_DIR, "ablation_summary.csv"), index=False)
 
 # ==========================================================
@@ -208,50 +215,54 @@ with open(os.path.join(OUT_DIR, "step2_stats_summary.json"), "w", encoding="utf-
     json.dump(stats_out, f, indent=2)
 
 # ==========================================================
-# Plot A: 4-Level Hierarchical Ablation (New Fig. 6!)
+# Plot A: 5-Level Hierarchical Ablation (Fig. S11, M1-M5)
 # ==========================================================
-fig, axes = plt.subplots(2, 3, figsize=(15.5, 9.0), dpi=200)
+fig, axes = plt.subplots(2, 3, figsize=(15.5, 9.2), dpi=300)
 cfg_styles = {
-    'data_only':    ('#7f7f7f', ':',  'L1: Data-Only (RD)'),
-    'shape_region': ('#ff7f0e', '-.', 'L2: +Shape & Region'),
-    'no_mono':      ('#1f77b4', '--', 'L3: +Smooth & Bound (No-Mono)'),
-    'full':         ('#d62728', '-',  'L4: Full CINN-SQR'),
+    'data_only':    ('#7F8C8D', ':',  r'M1: $L_{\mathrm{data,abs}}$ only'),
+    'shape_region': ('#E69F00', '-.', r'M2: + LMCT bounds & $L_{\mathrm{data,rel}}$'),
+    'smooth_only':  ('#6A3D9A', '-',  r'M3: + $L_{\mathrm{smooth}}$ (w/o $L_{\mathrm{bound}}$)'),
+    'no_mono':      ('#009E73', '--', r'M4: + $L_{\mathrm{bound}}$ (w/o $L_{\mathrm{mono}}, L_{\mathrm{uni}}$)'),
+    'full':         ('#E64B35', '-',  r'M5: Full CINN-SQR (+ $L_{\mathrm{mono}}, L_{\mathrm{uni}}$)'),
 }
 
 # (a) R2 across pH
 ax = axes[0, 0]
 for cfg, (c, ls, lb) in cfg_styles.items():
-    ax.plot(phs, ablation_res[cfg]['r2'], color=c, ls=ls, lw=1.8, label=lb)
-ax.set_title('(a) Spectral R² across pH', fontsize=10.5, fontweight='bold')
-ax.set_xlabel('pH'); ax.set_ylabel('R²'); ax.set_ylim(0.5, 1.01); ax.grid(alpha=0.25); ax.legend(fontsize=7.5)
+    ax.plot(phs, ablation_res[cfg]['r2'], color=c, ls=ls, lw=2.0, label=lb)
+ax.set_title('(a) Spectral R² Across pH', fontsize=11, fontweight='bold')
+ax.set_xlabel('pH', fontweight='bold'); ax.set_ylabel('R²', fontweight='bold')
+ax.set_ylim(0.53, 1.02)
 
 # (b) RMSE across pH
 ax = axes[0, 1]
 for cfg, (c, ls, lb) in cfg_styles.items():
-    ax.plot(phs, ablation_res[cfg]['rmse'], color=c, ls=ls, lw=1.8, label=lb)
-ax.set_title('(b) Spectral RMSE across pH', fontsize=10.5, fontweight='bold')
-ax.set_xlabel('pH'); ax.set_ylabel('RMSE (a.u.)'); ax.grid(alpha=0.25); ax.legend(fontsize=7.5)
+    ax.plot(phs, ablation_res[cfg]['rmse'], color=c, ls=ls, lw=2.0, label=lb)
+ax.set_title('(b) Spectral RMSE Across pH', fontsize=11, fontweight='bold')
+ax.set_xlabel('pH', fontweight='bold'); ax.set_ylabel('RMSE (a.u.)', fontweight='bold')
 
 # (c) Residual density
 ax = axes[0, 2]
 bins = np.linspace(-0.15, 0.15, 80)
 for cfg, (c, ls, lb) in cfg_styles.items():
     res_flat = (D_sg - ablation_res[cfg]['preds']).ravel()
-    ax.hist(res_flat, bins=bins, density=True, histtype='step', color=c, ls=ls, lw=1.8, label=lb)
-ax.set_title('(c) Reconstruction Residual Density', fontsize=10.5, fontweight='bold')
-ax.set_xlabel('Residual (a.u.)'); ax.set_ylabel('Density'); ax.grid(alpha=0.25); ax.legend(fontsize=7.5)
+    ax.hist(res_flat, bins=bins, density=True, histtype='step', color=c, ls=ls, lw=2.0, label=lb)
+ax.set_title('(c) Reconstruction Residual Density', fontsize=11, fontweight='bold')
+ax.set_xlabel('Residual (a.u.)', fontweight='bold'); ax.set_ylabel('Probability Density', fontweight='bold')
 
 # (d-f) Mono, Bis, Tris across ablation levels
-for idx_sp, (sp_name, sub) in enumerate([('Mono', '(d)'), ('Bis', '(e)'), ('Tris', '(f)')]):
+for idx_sp, (sp_name, sub) in enumerate([('Mono (1:1)', '(d)'), ('Bis (1:2)', '(e)'), ('Tris (1:3)', '(f)')]):
     ax = axes[1, idx_sp]
     for cfg, (c, ls, lb) in cfg_styles.items():
-        ax.plot(phs, ablation_res[cfg]['fracs'][:, idx_sp], color=c, ls=ls, lw=1.8, label=lb)
-    ax.set_title(f'{sub} {sp_name} Relative Contribution', fontsize=10.5, fontweight='bold')
-    ax.set_xlabel('pH'); ax.set_ylabel(f'{sp_name} Fraction'); ax.set_ylim(-0.04, 1.04)
-    ax.grid(alpha=0.25); ax.legend(fontsize=7.5)
+        ax.plot(phs, ablation_res[cfg]['fracs'][:, idx_sp], color=c, ls=ls, lw=2.0, label=lb)
+    ax.set_title(f'{sub} {sp_name} Contribution', fontsize=11, fontweight='bold')
+    ax.set_xlabel('pH', fontweight='bold'); ax.set_ylabel(f'{sp_name.split()[0]} Fraction', fontweight='bold')
+    ax.set_ylim(-0.04, 1.06)
 
-plt.tight_layout()
-plt.savefig(os.path.join(OUT_DIR, "step2_hierarchical_ablation.png"), dpi=200)
+handles, labels = axes[0, 0].get_legend_handles_labels()
+fig.legend(handles, labels, loc='upper center', bbox_to_anchor=(0.5, 0.995), ncol=3, frameon=False, fontsize=10.5)
+plt.tight_layout(rect=[0, 0, 1, 0.91])
+plt.savefig(os.path.join(OUT_DIR, "step2_hierarchical_ablation.png"), dpi=300)
 plt.close()
 
 # ==========================================================

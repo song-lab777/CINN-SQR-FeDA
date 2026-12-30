@@ -433,18 +433,20 @@ def train_cinn_sqr(
     lr=3e-3,
 ):
     """
-    Train CleanCINNSQR under 4 hierarchical ablation configurations:
-      - 'data_only'    (L1 / RD): Global MSE only, unconstrained spectral shapes & baseline, no priors.
-      - 'shape_region' (L2 / RD+SR): + Physical LMCT line-shape bounds, flat baseline & variance-balanced data term.
-      - 'no_mono'      (L3 / RD+SR+CB): + Continuity smoothness (lam_smooth=0.05) & endpoint boundary priors (NO monotonicity/unimodality).
-      - 'full'         (L4 / Full CINN-SQR): + Gentle monotonicity (Mono dec, Tris inc) & Bis unimodality priors.
+    Train CleanCINNSQR under 5 hierarchical ablation configurations (M1-M5):
+      - 'data_only'    (M1): L_data,abs only, unconstrained spectral shapes & baseline.
+      - 'shape_region' (M2): + Physical LMCT line-shape bounds, flat Softplus baseline & L_data,rel.
+      - 'smooth_only'  (M3): + Cross-pH smoothness L_smooth only (without L_bound, L_mono, L_uni).
+      - 'no_mono'      (M4): + Acidic/alkaline boundary prior L_bound (without L_mono, L_uni).
+      - 'full'         (M5): Full CINN-SQR (+ hinge safeguards L_mono & L_uni).
     """
     torch.manual_seed(seed)
     np.random.seed(seed)
 
     use_shape = (config != 'data_only')
     use_rel = (config != 'data_only')
-    use_smooth_bound = config in ('no_mono', 'full')
+    use_smooth = config in ('smooth_only', 'no_mono', 'full')
+    use_bound = config in ('no_mono', 'full')
     use_mono_uni = (config == 'full')
 
     wl_t = torch.tensor(wl_np, dtype=torch.float32)
@@ -466,23 +468,22 @@ def train_cinn_sqr(
     target_low = torch.tensor([1.0, 0.0, 0.0], dtype=torch.float32)
     target_high = torch.tensor([0.0, 0.0, 1.0], dtype=torch.float32)
 
-    # Locked-in principled weights (lam_smooth = 0.05; data fidelity ~85-90% of actual converged loss)
+    # Locked-in principled weights (lam_smooth = 0.05; data fidelity ~87.7% of converged loss)
     lam_rel = 0.04 if use_rel else 0.0
-    lam_smooth = (0.05 * prior_scale) if use_smooth_bound else 0.0
-    lam_bound = (0.05 * prior_scale) if use_smooth_bound else 0.0
+    lam_smooth = (0.05 * prior_scale) if use_smooth else 0.0
+    lam_bound = (0.05 * prior_scale) if use_bound else 0.0
     lam_mono = (0.04 * prior_scale) if use_mono_uni else 0.0
     lam_uni = (0.04 * prior_scale) if use_mono_uni else 0.0
-    lam_bg = 0.20 if use_shape else 0.0
 
     loss_breakdown = {}
     for ep in range(epochs):
         opt.zero_grad()
         recon, w, comps, bg = model(Y_tr, P_tr, wl_t)
 
-        # L_data: global MSE
+        # L_data,abs: global MSE
         l_data_abs = torch.mean((recon - Y_tr) ** 2)
 
-        # L_region: variance-normalized relative MSE
+        # L_data,rel: variance-normalized relative MSE
         l_data_rel = torch.mean(((recon - Y_tr) ** 2) / spec_var)
 
         # L_smooth: first & second finite differences across pH
@@ -499,16 +500,13 @@ def train_cinn_sqr(
         if low_tris_mask.any():
             l_bound = l_bound + torch.mean(w[low_tris_mask, 2] ** 2)
 
-        # L_mono: gentle Mono monotonic decrease & Tris monotonic increase
+        # L_mono: hinge safeguard for Mono decrease & Tris increase
         l_mono = torch.mean(torch.relu(dw[:, 0]) ** 2) + torch.mean(torch.relu(-dw[:, 2]) ** 2)
 
-        # L_uni: gentle Bis unimodality
+        # L_uni: hinge safeguard for Bis unimodality
         dw_bis_left = w[1:bis_peak_idx + 1, 1] - w[:bis_peak_idx, 1]
         dw_bis_right = w[bis_peak_idx + 1:, 1] - w[bis_peak_idx:-1, 1]
         l_uni = 0.5 * (torch.mean(torch.relu(-dw_bis_left) ** 2) + torch.mean(torch.relu(dw_bis_right) ** 2))
-
-        # L_bg: baseline non-negativity
-        l_bg = torch.mean(torch.relu(-bg) ** 2)
 
         total_loss = (
             l_data_abs
@@ -517,7 +515,6 @@ def train_cinn_sqr(
             + lam_bound * l_bound
             + lam_mono * l_mono
             + lam_uni * l_uni
-            + lam_bg * l_bg
         )
         total_loss.backward()
         opt.step()
@@ -532,7 +529,6 @@ def train_cinn_sqr(
                 'L_bound': (lam_bound * l_bound).item(),
                 'L_mono': (lam_mono * l_mono).item(),
                 'L_uni': (lam_uni * l_uni).item(),
-                'L_bg': (lam_bg * l_bg).item(),
                 'total': tot,
             }
             loss_breakdown['pct'] = {k: v / tot * 100.0 for k, v in loss_breakdown.items() if k != 'total'}

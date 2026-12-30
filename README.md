@@ -7,7 +7,7 @@ Python code and numerical UV–Vis datasets for continuous spectral resolution o
 This repository provides modular Python implementations for:
 
 - **Unified Skewed Gaussian Fitting (SGF)**, **EFA-initialized MCR–ALS**, and **CINN-SQR** (dual-branch neural encoder with a unit-area skewed Gaussian decoder and horizontal non-negative baseline).
-- **Computational validation**: four-level hierarchical ablation (`L1–L4`), 50-fold regularizer weight scaling (`0.1×–5.0×`), 5-fold stratified cross-validation, multi-seed reproducibility (`N = 5`), circular moving-block bootstrap and Wilcoxon paired tests, and a mass-balance equilibrium synthetic benchmark.
+- **Computational validation**: five-level hierarchical ablation (`M1–M5`), 50-fold regularizer weight scaling (`0.1×–5.0×`), 5-fold stratified cross-validation, multi-seed reproducibility (`N = 5`), circular moving-block bootstrap and Wilcoxon paired tests, and a mass-balance equilibrium synthetic benchmark.
 - **Experimental validation**: zero-retraining inference on two independent replicate titration batches (`Batch 2`, `Batch 3`), end-member Beer–Lambert molar absorptivity calibration (`Mono`, `Bis`, `Tris`) with optical-to-molar conversion, and Job continuous variation plots (`pH 3.6`, `6.0`, `8.5`).
 
 ## Repository Structure

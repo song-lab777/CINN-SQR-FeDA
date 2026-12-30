@@ -37,7 +37,7 @@ os.makedirs(OUT_DIR, exist_ok=True)
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['axes.linewidth'] = 1.0
-plt.rcParams['lines.linewidth'] = 1.5
+plt.rcParams['lines.linewidth'] = 1.0
 plt.rcParams['axes.labelweight'] = 'bold'
 plt.rcParams['axes.titleweight'] = 'bold'
 plt.rcParams['font.weight'] = 'bold'
@@ -238,7 +238,7 @@ with open(os.path.join(OUT_DIR, "step3_summary.json"), "w", encoding="utf-8") as
 # 4. Plot Synthetic Ground-Truth Validation & Thermodynamic Analysis
 # ==========================================================
 fig, axes = plt.subplots(2, 3, figsize=(15.5, 9.0), dpi=200)
-colors = ['#5E9C88', '#5C82A8', '#8B6FA8']
+colors = ['#35978F', '#3B78A8', '#7E5FA4']
 names = ['Mono (1:1)', 'Bis (1:2)', 'Tris (1:3)']
 
 # (a) Thermodynamic true molar vs optical contributions + DA coordinated fraction

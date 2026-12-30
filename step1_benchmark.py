@@ -33,7 +33,7 @@ os.makedirs(OUT_DIR, exist_ok=True)
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['axes.linewidth'] = 1.0
-plt.rcParams['lines.linewidth'] = 1.5
+plt.rcParams['lines.linewidth'] = 1.0
 plt.rcParams['axes.labelweight'] = 'bold'
 plt.rcParams['axes.titleweight'] = 'bold'
 plt.rcParams['font.weight'] = 'bold'
@@ -131,7 +131,7 @@ with open(os.path.join(OUT_DIR, "step1_summary.json"), "w", encoding="utf-8") as
 # Plot 1: Main 3-Model Comparison + EFA + Component Spectra
 # ==========================================================
 fig, axes = plt.subplots(2, 3, figsize=(15.5, 9.2), dpi=200)
-colors = ['#5E9C88', '#5C82A8', '#8B6FA8']
+colors = ['#35978F', '#3B78A8', '#7E5FA4']
 names = ['Mono (1:1)', 'Bis (1:2)', 'Tris (1:3)']
 
 # Top row: Speciation trajectories
@@ -180,7 +180,7 @@ ax.legend(fontsize=7.2, ncol=2)
 
 # Bottom-right: Representative CINN-SQR decompositions (pH 3.0, 4.5, 6.0, 7.5, 9.0)
 ax = axes[1, 2]
-for target_ph, col in [(3.0, '#5E9C88'), (4.5, '#76AEAA'), (6.0, '#5C82A8'), (7.5, '#7B7EB2'), (9.0, '#8B6FA8')]:
+for target_ph, col in [(3.0, '#35978F'), (4.5, '#76AEAA'), (6.0, '#3B78A8'), (7.5, '#7B7EB2'), (9.0, '#7E5FA4')]:
     idx = np.argmin(np.abs(phs - target_ph))
     ax.plot(wl, D_sg[idx], '-', color=col, lw=1.5, alpha=0.45, label=f'Exp pH {target_ph:.1f}')
     ax.plot(wl, cinn['preds'][idx], '--', color=col, lw=1.5)
@@ -204,9 +204,9 @@ for ax, target_ph in zip(axes, [3.0, 4.5, 6.0, 7.5, 9.0]):
     bg_c = cinn['baseline'][idx]
     ax.plot(wl, D_sg[idx] - bg_c, '-', color='#2F3842', lw=1.6, alpha=0.85, label='Exp (offset-corr)')
     ax.plot(wl, cinn['preds'][idx] - bg_c, '--', color='#634880', lw=1.6, label='CINN-SQR')
-    ax.fill_between(wl, 0.0, m_c, color='#5E9C88', alpha=0.22, label='Mono')
-    ax.fill_between(wl, 0.0, b_c, color='#5C82A8', alpha=0.22, label='Bis')
-    ax.fill_between(wl, 0.0, t_c, color='#8B6FA8', alpha=0.22, label='Tris')
+    ax.fill_between(wl, 0.0, m_c, color='#35978F', alpha=0.22, label='Mono')
+    ax.fill_between(wl, 0.0, b_c, color='#3B78A8', alpha=0.22, label='Bis')
+    ax.fill_between(wl, 0.0, t_c, color='#7E5FA4', alpha=0.22, label='Tris')
     if target_ph <= 4.5:
         ax.fill_between(wl, 0.0, g0_c, color='#94A0AD', alpha=0.22, label='G0')
     ax.axhline(0.0, color='k', lw=0.8, alpha=0.6)
